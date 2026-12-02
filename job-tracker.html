@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Job Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f4f2ec;
+        --surface: #ffffff;
+        --surface-2: #ece9e0;
+        --ink: #1c1e1a;
+        --ink-soft: #4c5049;
+        --line: #d8d4c8;
+        --accent: #166534;
+        --accent-ink: #ffffff;
+        --accent-soft: #e3efe4;
+        --danger: #b3261e;
+        --danger-soft: #fbe9e7;
+        --focus: #166534;
+        --shadow: 0 1px 2px rgba(28, 30, 26, 0.08), 0 4px 14px rgba(28, 30, 26, 0.06);
+
+        --st-applied-bg: #e3ecf7;  --st-applied-ink: #1d4e89;
+        --st-interview-bg: #fbf0d3; --st-interview-ink: #7a5410;
+        --st-offer-bg: #dcefe0;    --st-offer-ink: #166534;
+        --st-rejected-bg: #fbe4e1; --st-rejected-ink: #9c241c;
+        --st-waiting-bg: #e9e6df;  --st-waiting-ink: #565a52;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #141613;
+          --surface: #1e201c;
+          --surface-2: #262823;
+          --ink: #eceee8;
+          --ink-soft: #b3b8ae;
+          --line: #3a3d36;
+          --accent: #4ade80;
+          --accent-ink: #0e2416;
+          --accent-soft: #1d3325;
+          --danger: #f28b82;
+          --danger-soft: #3d2422;
+          --focus: #4ade80;
+          --shadow: 0 1px 2px rgba(0,0,0,0.4), 0 4px 14px rgba(0,0,0,0.3);
+
+          --st-applied-bg: #22354d;  --st-applied-ink: #a9c8ef;
+          --st-interview-bg: #443a1c; --st-interview-ink: #f2d488;
+          --st-offer-bg: #1d3a28;    --st-offer-ink: #8fe0a8;
+          --st-rejected-bg: #452723; --st-rejected-ink: #f5a49d;
+          --st-waiting-bg: #2e302b;  --st-waiting-ink: #c3c8bd;
+        }
+      }
+
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-size: 16px;
+        line-height: 1.5;
+      }
+      button, select, input, textarea { font: inherit; color: inherit; }
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.5rem; }
+      :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+
+      .wrap { max-width: 880px; margin: 0 auto; padding: 20px 16px 56px; }
+
+      /* ---------- Header ---------- */
+      header { padding: 10px 0 4px; }
+      h1 {
+        font-family: "Archivo", -apple-system, sans-serif;
+        font-size: clamp(1.9rem, 6vw, 2.6rem);
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        margin: 0 0 6px;
+      }
+      .lede { margin: 0 0 14px; color: var(--ink-soft); max-width: 56ch; }
+      .session-note {
+        display: flex; gap: 10px; align-items: flex-start;
+        background: var(--surface-2);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-size: 0.92rem;
+        color: var(--ink-soft);
+      }
+      .session-note strong { color: var(--ink); }
+      .session-note svg { flex: none; margin-top: 2px; }
+
+      h2 {
+        font-family: "Archivo", -apple-system, sans-serif;
+        font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em;
+        margin: 0 0 12px;
+      }
+      section { margin-top: 34px; }
+
+      /* ---------- Stats ---------- */
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        margin-top: 22px;
+      }
+      .stat {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 14px 14px 12px;
+        box-shadow: var(--shadow);
+      }
+      .stat .num {
+        font-family: "IBM Plex Mono", ui-monospace, monospace;
+        font-size: 1.9rem; font-weight: 600; line-height: 1.1;
+      }
+      .stat .lbl { font-size: 0.82rem; color: var(--ink-soft); margin-top: 2px; }
+      .stat.hl .num { color: var(--accent); }
+      @media (max-width: 560px) {
+        .stats { grid-template-columns: repeat(2, 1fr); }
+      }
+
+      /* ---------- Controls ---------- */
+      .controls {
+        display: flex; flex-wrap: wrap; gap: 10px;
+        margin-bottom: 14px;
+      }
+      .search-box { flex: 1 1 220px; position: relative; }
+      .search-box input {
+        width: 100%;
+        padding: 10px 12px 10px 38px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+      }
+      .search-box svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--ink-soft); pointer-events: none; }
+      .filter-box select {
+        padding: 10px 34px 10px 12px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        max-width: 100%;
+      }
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        border-radius: 10px;
+        padding: 10px 16px;
+        font-weight: 600;
+        cursor: pointer;
+        min-height: 2.75rem;
+      }
+      .btn:active { transform: translateY(1px); }
+      .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .btn-small { min-height: 2.25rem; padding: 6px 12px; font-size: 0.9rem; border-radius: 8px; }
+      .btn-danger { color: var(--danger); }
+      .btn-danger.armed { background: var(--danger); border-color: var(--danger); color: #fff; }
+      @media (prefers-color-scheme: dark) { .btn-danger.armed { color: #1c0f0e; } }
+
+      /* ---------- Job cards ---------- */
+      .job-list { display: flex; flex-direction: column; gap: 10px; }
+      .job {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 16px;
+        box-shadow: var(--shadow);
+      }
+      .job-top { display: flex; align-items: flex-start; gap: 10px; }
+      .job-main { flex: 1 1 auto; min-width: 0; }
+      .job-title {
+        font-family: "Archivo", sans-serif;
+        font-size: 1.08rem; font-weight: 700; margin: 0;
+        overflow-wrap: anywhere;
+      }
+      .job-company { margin: 1px 0 0; font-weight: 600; color: var(--ink-soft); overflow-wrap: anywhere; }
+      .pill {
+        flex: none;
+        font-size: 0.8rem; font-weight: 700;
+        padding: 4px 10px; border-radius: 999px;
+        white-space: nowrap;
+      }
+      .pill-applied   { background: var(--st-applied-bg);   color: var(--st-applied-ink); }
+      .pill-interview { background: var(--st-interview-bg); color: var(--st-interview-ink); }
+      .pill-offer     { background: var(--st-offer-bg);     color: var(--st-offer-ink); }
+      .pill-rejected  { background: var(--st-rejected-bg);  color: var(--st-rejected-ink); }
+      .pill-waiting   { background: var(--st-waiting-bg);   color: var(--st-waiting-ink); }
+      .job-meta {
+        display: flex; flex-wrap: wrap; gap: 6px 18px;
+        margin: 10px 0 0; font-size: 0.92rem; color: var(--ink-soft);
+      }
+      .job-meta span { display: inline-flex; align-items: center; gap: 6px; }
+      .job-meta svg { flex: none; }
+      .job-actions { display: flex; gap: 8px; margin-top: 14px; }
+      .empty {
+        border: 1px dashed var(--line);
+        border-radius: 12px;
+        padding: 28px 16px;
+        text-align: center;
+        color: var(--ink-soft);
+        background: var(--surface);
+      }
+
+      /* ---------- Form ---------- */
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 18px 16px;
+        box-shadow: var(--shadow);
+      }
+      .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .field { display: flex; flex-direction: column; gap: 5px; }
+      .field.full { grid-column: 1 / -1; }
+      .field label { font-size: 0.88rem; font-weight: 600; }
+      .field label .opt { font-weight: 400; color: var(--ink-soft); }
+      .field input, .field select {
+        padding: 10px 12px;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        width: 100%;
+      }
+      @media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } }
+      .form-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+      .form-error {
+        display: none;
+        background: var(--danger-soft); color: var(--danger);
+        border-radius: 8px; padding: 9px 12px; font-size: 0.92rem; margin-top: 12px;
+      }
+      .form-error.show { display: block; }
+
+      /* ---------- Activity log ---------- */
+      .log-list { list-style: none; margin: 0; padding: 0; }
+      .log-list li {
+        display: flex; gap: 12px; align-items: baseline;
+        padding: 9px 2px;
+        border-bottom: 1px solid var(--line);
+        font-size: 0.95rem;
+      }
+      .log-list li:last-child { border-bottom: none; }
+      .log-time {
+        font-family: "IBM Plex Mono", ui-monospace, monospace;
+        font-size: 0.8rem; color: var(--ink-soft); flex: none; white-space: nowrap;
+      }
+      .log-empty { color: var(--ink-soft); font-size: 0.95rem; margin: 0; }
+
+      /* ---------- About / footer ---------- */
+      .about p { margin: 0 0 12px; max-width: 62ch; }
+      .about blockquote {
+        margin: 0 0 12px;
+        padding: 14px 16px;
+        background: var(--accent-soft);
+        border-radius: 10px;
+        font-size: 1.02rem;
+      }
+      .about ul { margin: 0 0 4px; padding-left: 20px; }
+      .about li { margin-bottom: 5px; }
+      footer {
+        margin-top: 40px; padding-top: 18px;
+        border-top: 1px solid var(--line);
+        color: var(--ink-soft); font-size: 0.92rem;
+      }
+      footer strong { color: var(--ink); }
+      .sr-only {
+        position: absolute; width: 1px; height: 1px; overflow: hidden;
+        clip: rect(0 0 0 0); white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>Job Tracker</h1>
+        <p class="lede">Every application in one place — the company, the role, the pay, and where things stand, so nothing slips through.</p>
+        <div class="session-note" role="note">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          <span><strong>Heads up:</strong> changes are kept in memory for this session only. Add or edit jobs freely — when you reload the page, it resets to the four sample applications below.</span>
+        </div>
+      </header>
+
+      <!-- Totals -->
+      <div class="stats" aria-label="Application totals">
+        <div class="stat"><div class="num" id="stat-total">0</div><div class="lbl">Total applications</div></div>
+        <div class="stat hl"><div class="num" id="stat-interview">0</div><div class="lbl">In interview</div></div>
+        <div class="stat hl"><div class="num" id="stat-offer">0</div><div class="lbl">Offers</div></div>
+        <div class="stat"><div class="num" id="stat-open">0</div><div class="lbl">Waiting / Applied</div></div>
+      </div>
+
+      <!-- Job list -->
+      <section aria-labelledby="list-heading">
+        <h2 id="list-heading">Applications</h2>
+        <div class="controls">
+          <div class="search-box">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <label class="sr-only" for="search">Search by company or job title</label>
+            <input type="search" id="search" placeholder="Search company or job title…" autocomplete="off" />
+          </div>
+          <div class="filter-box">
+            <label class="sr-only" for="filter">Filter by status</label>
+            <select id="filter">
+              <option value="All">All statuses</option>
+              <option value="Applied">Applied</option>
+              <option value="Interview">Interview</option>
+              <option value="Offer">Offer</option>
+              <option value="Rejected">Rejected</option>
+              <option value="Waiting">Waiting</option>
+            </select>
+          </div>
+          <button type="button" class="btn" id="download-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+            Download CSV
+          </button>
+        </div>
+        <div class="job-list" id="job-list"></div>
+        <p class="empty" id="empty-state" hidden>No jobs match your search or filter. Try clearing them, or add a new application below.</p>
+      </section>
+
+      <!-- Add / edit form -->
+      <section aria-labelledby="form-heading">
+        <h2 id="form-heading">Add a job</h2>
+        <form class="panel" id="job-form" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="f-company">Company name</label>
+              <input type="text" id="f-company" placeholder="e.g. Noregon Systems" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="f-title">Job title</label>
+              <input type="text" id="f-title" placeholder="e.g. Help Desk Support" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="f-location">Location</label>
+              <input type="text" id="f-location" placeholder="e.g. Greensboro, NC or Remote" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="f-pay">Pay / salary <span class="opt">(optional)</span></label>
+              <input type="text" id="f-pay" placeholder="e.g. $20/hr or $40,000–$50,000/year" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="f-date">Date applied</label>
+              <input type="date" id="f-date" />
+            </div>
+            <div class="field">
+              <label for="f-status">Status</label>
+              <select id="f-status">
+                <option value="Applied">Applied</option>
+                <option value="Interview">Interview</option>
+                <option value="Offer">Offer</option>
+                <option value="Rejected">Rejected</option>
+                <option value="Waiting">Waiting</option>
+              </select>
+            </div>
+          </div>
+          <p class="form-error" id="form-error" role="alert"></p>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="submit-btn">Add job</button>
+            <button type="button" class="btn" id="cancel-edit-btn" hidden>Cancel editing</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Activity log -->
+      <section aria-labelledby="log-heading">
+        <h2 id="log-heading">Recent activity</h2>
+        <div class="panel">
+          <p class="log-empty" id="log-empty">Nothing yet this session. Add, edit, or remove a job and it will show up here.</p>
+          <ul class="log-list" id="log-list"></ul>
+        </div>
+      </section>
+
+      <!-- About -->
+      <section class="about" aria-labelledby="about-heading">
+        <h2 id="about-heading">About this project</h2>
+        <p><strong>The problem I solved:</strong></p>
+        <blockquote>“I was applying to lots of jobs and losing track of who replied, so I built a tracker that shows every application, its status, and what's next.”</blockquote>
+        <p><strong>What I built:</strong> a single-page job tracker in plain HTML, CSS, and JavaScript — no frameworks. The four applications above are my real ones from November 2026.</p>
+        <ul>
+          <li>Jobs are stored in a JavaScript array, and the page re-renders the list, the totals, and the status pills every time something changes.</li>
+          <li>Search and the status filter narrow the list without reloading the page.</li>
+          <li>Each job can be edited or removed, and every change is written to the activity log with the time it happened.</li>
+          <li>The Download CSV button builds a spreadsheet file from the current list, right in the browser.</li>
+        </ul>
+        <p>This is project 3 in my portfolio, after the Inventory Tracker and the Payday Budget Tracker.</p>
+      </section>
+
+      <footer>
+        <p>Built by <strong>Michael Goodwin</strong> — learning JavaScript, one project at a time.<br />
+        TestOut Certified Network Pro (December 2020) · High Point, NC</p>
+      </footer>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        // ----- Data: the sample jobs are my real applications -----
+        var jobs = [
+          { id: 1, company: "ThinkTech / Catapult", title: "Service Desk Technician I", location: "Greensboro, NC", pay: "$40,000–$50,000/year", date: "2026-11-27", status: "Applied" },
+          { id: 2, company: "Noregon Systems", title: "Product Support Specialist Tech 1", location: "Greensboro, NC", pay: "$40,000–$50,000 desired pay", date: "2026-11-27", status: "Interview" },
+          { id: 3, company: "Apex Systems", title: "Help Desk Support", location: "Greensboro, NC", pay: "$20/hr", date: "2026-11-27", status: "Applied" },
+          { id: 4, company: "Ace IT Careers", title: "QA Tester", location: "Remote", pay: "", date: "2026-11-27", status: "Applied" }
+        ];
+        var nextId = 5;
+        var editingId = null;
+        var activity = [];
+
+        // ----- Element handles -----
+        var listEl = document.getElementById("job-list");
+        var emptyEl = document.getElementById("empty-state");
+        var searchEl = document.getElementById("search");
+        var filterEl = document.getElementById("filter");
+        var formEl = document.getElementById("job-form");
+        var formHeading = document.getElementById("form-heading");
+        var submitBtn = document.getElementById("submit-btn");
+        var cancelBtn = document.getElementById("cancel-edit-btn");
+        var errorEl = document.getElementById("form-error");
+        var logListEl = document.getElementById("log-list");
+        var logEmptyEl = document.getElementById("log-empty");
+
+        var fCompany = document.getElementById("f-company");
+        var fTitle = document.getElementById("f-title");
+        var fLocation = document.getElementById("f-location");
+        var fPay = document.getElementById("f-pay");
+        var fDate = document.getElementById("f-date");
+        var fStatus = document.getElementById("f-status");
+
+        // ----- Helpers -----
+        function formatDate(iso) {
+          if (!iso) return "Date not set";
+          var parts = iso.split("-");
+          var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+          if (isNaN(d.getTime())) return iso;
+          var months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+          return months[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear();
+        }
+
+        function nowTime() {
+          var d = new Date();
+          var h = d.getHours(), m = d.getMinutes();
+          var ampm = h >= 12 ? "PM" : "AM";
+          h = h % 12; if (h === 0) h = 12;
+          return h + ":" + (m < 10 ? "0" + m : m) + " " + ampm;
+        }
+
+        function logActivity(text) {
+          activity.unshift({ time: nowTime(), text: text });
+          if (activity.length > 12) activity.pop();
+          renderLog();
+        }
+
+        function renderLog() {
+          logEmptyEl.style.display = activity.length ? "none" : "";
+          logListEl.innerHTML = "";
+          activity.forEach(function (entry) {
+            var li = document.createElement("li");
+            var t = document.createElement("span");
+            t.className = "log-time";
+            t.textContent = entry.time;
+            var s = document.createElement("span");
+            s.textContent = entry.text;
+            li.appendChild(t);
+            li.appendChild(s);
+            logListEl.appendChild(li);
+          });
+        }
+
+        // ----- Totals -----
+        function renderStats() {
+          var interview = 0, offer = 0, open = 0;
+          jobs.forEach(function (j) {
+            if (j.status === "Interview") interview++;
+            if (j.status === "Offer") offer++;
+            if (j.status === "Applied" || j.status === "Waiting") open++;
+          });
+          document.getElementById("stat-total").textContent = jobs.length;
+          document.getElementById("stat-interview").textContent = interview;
+          document.getElementById("stat-offer").textContent = offer;
+          document.getElementById("stat-open").textContent = open;
+        }
+
+        // ----- Job list -----
+        function visibleJobs() {
+          var q = searchEl.value.trim().toLowerCase();
+          var f = filterEl.value;
+          return jobs.filter(function (j) {
+            if (f !== "All" && j.status !== f) return false;
+            if (q && j.company.toLowerCase().indexOf(q) === -1 && j.title.toLowerCase().indexOf(q) === -1) return false;
+            return true;
+          });
+        }
+
+        var ICON_PIN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
+        var ICON_PAY = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>';
+        var ICON_CAL = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
+
+        function renderJobs() {
+          var shown = visibleJobs();
+          listEl.innerHTML = "";
+          emptyEl.hidden = shown.length !== 0;
+
+          shown.forEach(function (job) {
+            var card = document.createElement("article");
+            card.className = "job";
+
+            var top = document.createElement("div");
+            top.className = "job-top";
+
+            var main = document.createElement("div");
+            main.className = "job-main";
+            var title = document.createElement("h3");
+            title.className = "job-title";
+            title.textContent = job.title;
+            var company = document.createElement("p");
+            company.className = "job-company";
+            company.textContent = job.company;
+            main.appendChild(title);
+            main.appendChild(company);
+
+            var pill = document.createElement("span");
+            pill.className = "pill pill-" + job.status.toLowerCase();
+            pill.textContent = job.status;
+
+            top.appendChild(main);
+            top.appendChild(pill);
+            card.appendChild(top);
+
+            var meta = document.createElement("div");
+            meta.className = "job-meta";
+            var loc = document.createElement("span");
+            loc.innerHTML = ICON_PIN;
+            loc.appendChild(document.createTextNode(job.location || "Location not set"));
+            meta.appendChild(loc);
+            if (job.pay) {
+              var pay = document.createElement("span");
+              pay.innerHTML = ICON_PAY;
+              pay.appendChild(document.createTextNode(job.pay));
+              meta.appendChild(pay);
+            }
+            var applied = document.createElement("span");
+            applied.innerHTML = ICON_CAL;
+            applied.appendChild(document.createTextNode("Applied " + formatDate(job.date)));
+            meta.appendChild(applied);
+            card.appendChild(meta);
+
+            var actions = document.createElement("div");
+            actions.className = "job-actions";
+
+            var editBtn = document.createElement("button");
+            editBtn.type = "button";
+            editBtn.className = "btn btn-small";
+            editBtn.textContent = "Edit";
+            editBtn.addEventListener("click", function () { startEdit(job.id); });
+
+            var removeBtn = document.createElement("button");
+            removeBtn.type = "button";
+            removeBtn.className = "btn btn-small btn-danger";
+            removeBtn.textContent = "Remove";
+            removeBtn.addEventListener("click", function () {
+              if (removeBtn.dataset.armed === "1") {
+                removeJob(job.id);
+              } else {
+                removeBtn.dataset.armed = "1";
+                removeBtn.classList.add("armed");
+                removeBtn.textContent = "Tap again to remove";
+                setTimeout(function () {
+                  removeBtn.dataset.armed = "";
+                  removeBtn.classList.remove("armed");
+                  removeBtn.textContent = "Remove";
+                }, 3000);
+              }
+            });
+
+            actions.appendChild(editBtn);
+            actions.appendChild(removeBtn);
+            card.appendChild(actions);
+
+            listEl.appendChild(card);
+          });
+
+          renderStats();
+        }
+
+        // ----- Add / edit -----
+        function showError(msg) {
+          errorEl.textContent = msg;
+          errorEl.classList.add("show");
+        }
+        function clearError() {
+          errorEl.textContent = "";
+          errorEl.classList.remove("show");
+        }
+
+        function resetForm() {
+          formEl.reset();
+          editingId = null;
+          formHeading.textContent = "Add a job";
+          submitBtn.textContent = "Add job";
+          cancelBtn.hidden = true;
+          clearError();
+        }
+
+        function startEdit(id) {
+          var job = null;
+          jobs.forEach(function (j) { if (j.id === id) job = j; });
+          if (!job) return;
+          editingId = id;
+          fCompany.value = job.company;
+          fTitle.value = job.title;
+          fLocation.value = job.location;
+          fPay.value = job.pay;
+          fDate.value = job.date;
+          fStatus.value = job.status;
+          formHeading.textContent = "Edit job";
+          submitBtn.textContent = "Save changes";
+          cancelBtn.hidden = false;
+          clearError();
+          formEl.scrollIntoView({ behavior: "smooth", block: "start" });
+          fCompany.focus({ preventScroll: true });
+        }
+
+        formEl.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var company = fCompany.value.trim();
+          var title = fTitle.value.trim();
+          var location = fLocation.value.trim();
+          if (!company || !title) {
+            showError("Please add at least a company name and a job title.");
+            return;
+          }
+          clearError();
+
+          if (editingId !== null) {
+            jobs.forEach(function (j) {
+              if (j.id === editingId) {
+                j.company = company;
+                j.title = title;
+                j.location = location;
+                j.pay = fPay.value.trim();
+                j.date = fDate.value;
+                j.status = fStatus.value;
+              }
+            });
+            logActivity("Updated " + title + " at " + company + " — status: " + fStatus.value + ".");
+          } else {
+            jobs.unshift({
+              id: nextId++,
+              company: company,
+              title: title,
+              location: location,
+              pay: fPay.value.trim(),
+              date: fDate.value,
+              status: fStatus.value
+            });
+            logActivity("Added " + title + " at " + company + " — status: " + fStatus.value + ".");
+          }
+          resetForm();
+          renderJobs();
+        });
+
+        cancelBtn.addEventListener("click", resetForm);
+
+        function removeJob(id) {
+          var removed = null;
+          jobs = jobs.filter(function (j) {
+            if (j.id === id) { removed = j; return false; }
+            return true;
+          });
+          if (removed) logActivity("Removed " + removed.title + " at " + removed.company + ".");
+          if (editingId === id) resetForm();
+          renderJobs();
+        }
+
+        // ----- Search & filter -----
+        searchEl.addEventListener("input", renderJobs);
+        filterEl.addEventListener("change", renderJobs);
+
+        // ----- CSV download -----
+        function csvCell(value) {
+          value = value == null ? "" : String(value);
+          if (/[",\n]/.test(value)) return '"' + value.replace(/"/g, '""') + '"';
+          return value;
+        }
+
+        document.getElementById("download-btn").addEventListener("click", function () {
+          var rows = [["Company", "Job Title", "Location", "Pay", "Date Applied", "Status"]];
+          jobs.forEach(function (j) {
+            rows.push([j.company, j.title, j.location, j.pay, j.date, j.status]);
+          });
+          var csv = rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n");
+          var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = "job-applications.csv";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+          logActivity("Downloaded the job list as a CSV file (" + jobs.length + " jobs).");
+        });
+
+        // ----- First render -----
+        renderJobs();
+        renderLog();
+      })();
+    </script>
+  </body>
+</html>
