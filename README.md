@@ -24,11 +24,13 @@ I was applying to lots of jobs and losing track of who replied, so I built a tra
 
 ## Live demo
 
-Add the live demo link here.
+https://michaelgezzz.github.io/job-tracker/
 
 ## Built by
 
 Michael Goodwin — Aspiring Junior Developer, learning JavaScript, TestOut Certified Network Pro (December 2020)
+
+Built while learning JavaScript, with guidance from Ziggy (Muse).
 
 ## Note
 
